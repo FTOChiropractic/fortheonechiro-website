@@ -1,0 +1,17 @@
+# The site is pre-built into public/ by scripts/build.py and committed,
+# so Netlify only has to publish that folder.
+[build]
+  publish = "public"
+  command = ""
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# Send www to the main address so Google sees one site
+[[redirects]]
+  from = "https://www.fortheonechiro.com/*"
+  to = "https://fortheonechiro.com/:splat"
+  status = 301
+  force = true
