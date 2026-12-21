@@ -2,7 +2,7 @@
 """Builds the For the One Chiropractic website into public/.
 
 - Copies site/ (the main page and media) into public/
-- Pulls the shared styles and logo out of site/index.html into public/assets/
+- Pulls the shared styles out of site/index.html, and copies the logos, into public/assets/
 - Turns every post in content/posts/*.md whose date has arrived
   (America/Denver time) into public/blog/<slug>/index.html
 - Writes public/blog/index.html, public/sitemap.xml and public/robots.txt
@@ -11,7 +11,7 @@ Usage: python3 scripts/build.py            (publishes posts dated today or earli
        python3 scripts/build.py --all      (preview: includes future-dated posts)
 No third-party packages needed.
 """
-import base64, datetime, html, json, re, shutil, sys
+import datetime, html, json, re, shutil, sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -114,9 +114,8 @@ def fmt_date(d):
 
 def extract_assets(index_html):
     css = re.search(r"<style>(.*?)</style>", index_html, re.S).group(1)
-    pngs = re.findall(r'src="data:image/png;base64,([A-Za-z0-9+/=]+)"', index_html)
     sprite = re.search(r'(<svg[^>]*>\s*<defs>.*?</defs>\s*</svg>)', index_html, re.S).group(1)
-    return css, pngs, sprite
+    return css, sprite
 
 
 BLOG_CSS = """
@@ -295,7 +294,7 @@ def main():
     include_future = "--all" in sys.argv
     today = datetime.datetime.now(TZ).date()
     index_html = (SITE / "index.html").read_text(encoding="utf-8")
-    css, pngs, sprite = extract_assets(index_html)
+    css, sprite = extract_assets(index_html)
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -304,10 +303,10 @@ def main():
     assets.mkdir(exist_ok=True)
     (assets / "site.css").write_text(css, encoding="utf-8")
     (assets / "blog.css").write_text(BLOG_CSS, encoding="utf-8")
-    (assets / "logo.png").write_bytes(base64.b64decode(pngs[0]))
-    footer_logo = len(pngs) > 1 and pngs[1] != pngs[0]
+    shutil.copy(SITE / "media" / "logo.png", assets / "logo.png")
+    footer_logo = (SITE / "media" / "logo-footer.png").exists()
     if footer_logo:
-        (assets / "logo-footer.png").write_bytes(base64.b64decode(pngs[1]))
+        shutil.copy(SITE / "media" / "logo-footer.png", assets / "logo-footer.png")
 
     posts = [parse_post(p) for p in sorted(POSTS.glob("*.md"))]
     slugs = [p["slug"] for p in posts]
